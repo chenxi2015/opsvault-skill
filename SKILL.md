@@ -56,11 +56,11 @@ Install layout:
 - **macOS / non-root** → `~/.opsvault` (config at `~/.opsvault/configs/default.yaml`)
 - **Windows (amd64)** → `%USERPROFILE%\.opsvault` (binary at `%USERPROFILE%\.opsvault\bin\opsvault.exe`, config at `%USERPROFILE%\.opsvault\configs\default.yaml`, automatically added to User `PATH` and initialized with default YAML configs)
 
-After install, verify with `opsvault version`, then proceed to Preflight. For upgrades on a host that already has opsvault, prefer `opsvault upgrade` over re-running the install script.
+After install, verify with `opsvault version`, then proceed to Preflight. For upgrades on a host that already has opsvault, prefer `opsvault upgrade` over re-running the install script (`opsvault upgrade` automatically runs `reconfig` afterward to back up `default.yaml` and merge new schema fields without overwriting existing passwords/settings; `--force` only forces binary reinstall).
 
 ### Windows support & boundaries
 
-- **Supported natively**: CLI/TUI, config management (`init`, `bak`, `upgrade`, `doctor`, `completion powershell`), and Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**. Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
+- **Supported natively**: CLI/TUI, config management (`init`, `reconfig`, `bak`, `upgrade`, `doctor`, `completion powershell`), and Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**. Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
 - **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. For multi-host `ansible` operations from Windows, run `opsvault` inside **WSL2**.
 
 ## Preflight
@@ -283,10 +283,11 @@ opsvault migrate status         # show in-flight migration tasks
 ### Top-level helpers
 
 - `opsvault doctor` — host environment health check
-- `opsvault init` — first-run config wizard (interactive)
+- `opsvault init` — first-run config wizard (dynamically lists all registered services; `--config-only --force` backs up existing configs before overwriting)
+- `opsvault reconfig` — safely reconcile `default.yaml` with the latest embedded template (auto-backups first, preserves all existing passwords/settings, appends missing fields; supports `--dry-run` and `--force`)
 - `opsvault bak` — config backup/restore (see above)
 - `opsvault migrate` — host/engine migration (see above)
-- `opsvault upgrade` — self-upgrade the opsvault binary
+- `opsvault upgrade` — self-upgrade the opsvault binary and auto-run `reconfig` on existing `default.yaml` (`--force` only forces binary reinstall)
 - `opsvault version` — print version + platform info
 - `opsvault completion [bash|zsh|fish|powershell]` — generate shell completion
 
