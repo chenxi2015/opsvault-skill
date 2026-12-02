@@ -13,7 +13,7 @@ OpsVault (`opsvault`) is a one-stop CentOS middleware and web-service ops CLI/TU
 
 1. **二次确认铁律 — always get explicit user confirmation before any sensitive action, even when the tool would let it through.** "Sensitive" includes: any `uninstall` (with or without `--purge`), any `--purge` flag, `opsvault ansible exec` classified as mutating or dangerous, `opsvault ansible uninstall`, `opsvault nginx vhost del`, `opsvault nginx ssl delete`, `opsvault k8s delete`, `opsvault migrate host/engine`, `opsvault bak restore/delete`, any service `stop`/`restart` on a production-looking group, and any command targeting `--group all` or `-e prod`. **How to confirm:** state the exact command, the blast radius (which hosts / which data), and what will be lost if it goes wrong — then wait for an explicit "yes" / "确认" / "go". Do not interpret silence, "ok", "嗯", or a thumbs-up as consent. If the user is not in the loop (CI, automation), do NOT run the sensitive action — surface it and stop.
 2. **Prefer CLI subcommands over TUI.** `opsvault tui` is interactive and blocks the terminal; only use it when the user explicitly asks for the TUI.
-3. **Root/sudo is required** for systemd, ports 80/443, and the docker daemon. If a command fails with permission denied, retry with `sudo` and say so.
+3. **Root/sudo is required on Linux** for systemd, ports 80/443, and the docker daemon. If a command fails with permission denied on Linux/macOS, retry with `sudo` and say so (on Windows, ensure Docker Desktop is running; elevate PowerShell as Administrator only if a local operation requires it).
 4. **Never hand-edit files OpsVault owns**: anything under `/data/opsvault/`, `/usr/local/nginx/`, the nginx systemd unit, or logrotate configs. Always mutate through opsvault subcommands so the driver layer stays the source of truth.
 5. **Nginx is binary-only.** Never pass `--mode docker` to `opsvault nginx`, never suggest `docker run nginx` as a substitute.
 6. **Default mode is docker.** `--mode` only accepts `docker|binary`. Only pass `--mode binary` when the user asks or the subcommand requires it (Nginx is the only binary-only service; everything else defaults to docker).
@@ -21,7 +21,9 @@ OpsVault (`opsvault`) is a one-stop CentOS middleware and web-service ops CLI/TU
 
 ## First-time install
 
-If `opsvault` is not on the target host (`command -v opsvault` fails), install it before doing anything else.
+If `opsvault` is not on the target host (`command -v opsvault` on Linux/macOS, or `Get-Command opsvault` in Windows PowerShell fails), install it before doing anything else.
+
+### Linux / macOS (bash)
 
 ```bash
 # Global
@@ -35,12 +37,31 @@ curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/chenxi2015/opsva
   | bash -s -- --version v0.1.0 --install-dir /data/opsvault
 ```
 
+### Windows 10/11 (PowerShell, `windows/amd64`)
+
+```powershell
+# Global (latest release)
+irm https://raw.githubusercontent.com/chenxi2015/opsvault/main/scripts/install.ps1 | iex
+
+# China mirror (recommended on CN networks)
+irm https://ghfast.top/https://raw.githubusercontent.com/chenxi2015/opsvault/main/scripts/install.ps1 | iex
+
+# Pin a version or override install dir
+$env:OPSVAULT_VERSION="v0.1.0"; $env:OPSVAULT_INSTALL_DIR="D:\opsvault"; irm https://ghfast.top/https://raw.githubusercontent.com/chenxi2015/opsvault/main/scripts/install.ps1 | iex
+```
+
 Install layout:
 
 - **Linux (root)** → `/data/opsvault` (binary at `/data/opsvault/bin/opsvault`, config at `/data/opsvault/configs/default.yaml`, symlinked to `/usr/local/bin/opsvault`)
 - **macOS / non-root** → `~/.opsvault` (config at `~/.opsvault/configs/default.yaml`)
+- **Windows (amd64)** → `%USERPROFILE%\.opsvault` (binary at `%USERPROFILE%\.opsvault\bin\opsvault.exe`, config at `%USERPROFILE%\.opsvault\configs\default.yaml`, automatically added to User `PATH` and initialized with default YAML configs)
 
 After install, verify with `opsvault version`, then proceed to Preflight. For upgrades on a host that already has opsvault, prefer `opsvault upgrade` over re-running the install script.
+
+### Windows support & boundaries
+
+- **Supported natively**: CLI/TUI, config management (`init`, `bak`, `upgrade`, `doctor`, `completion powershell`), and Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**. Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
+- **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. For multi-host `ansible` operations from Windows, run `opsvault` inside **WSL2**.
 
 ## Preflight
 
@@ -306,9 +327,9 @@ opsvault ansible doctor --group all -e prod
 ## Troubleshooting
 
 - **Config not found** → `opsvault init` or pass `--config`.
-- **Docker daemon unreachable** → `opsvault doctor` reports it; on CentOS the tool can auto-install docker-ce, or the user runs `systemctl start docker`.
+- **Docker daemon unreachable** → `opsvault doctor` reports it; on CentOS the tool can auto-install docker-ce, or the user runs `systemctl start docker`; on Windows, ensure **Docker Desktop** is running.
 - **Port already in use** → `opsvault doctor` lists occupied ports; stop the conflicting service via opsvault rather than `kill -9`.
-- **Permission denied** → re-run with `sudo`.
+- **Permission denied** → re-run with `sudo` on Linux/macOS, or run PowerShell as Administrator on Windows if required.
 - **See what it's doing** → append `--debug`; audit log lives at `<log.storage_path>/opsvault.log` (default `/data/opsvault/logs/opsvault.log`).
 
 ## When NOT to use this skill
