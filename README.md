@@ -1,11 +1,11 @@
 # opsvault-skill
 
-[Agent Skill](https://agentskills.io) that teaches AI coding agents (Codex, Claude Code, Cursor, etc.) how to drive the [OpsVault](https://github.com/chenxi2015/opsvault) CLI to install, manage, and operate CentOS/Linux middleware and web services.
+[Agent Skill](https://agentskills.io) that teaches AI coding agents (Codex, Claude Code, Cursor, etc.) how to drive the [OpsVault](https://github.com/chenxi2015/opsvault) CLI across **Linux, macOS, and Windows** (Docker Desktop middleware + zero-dependency native SSH/SFTP cluster orchestration) to install, manage, and operate middleware and web services.
 
 ## What's inside
 
 ```
-opsvault/
+opsvault-skill/
 ├── SKILL.md              # Agent instructions (frontmatter + playbook)
 └── agents/
     └── openai.yaml       # UI metadata for Codex
@@ -13,12 +13,14 @@ opsvault/
 
 `SKILL.md` covers:
 
-- Golden rules (CLI over TUI, sudo, confirm-before-purge, Nginx binary-only, ...)
-- First-time install of the `opsvault` binary itself (curl one-liner, China mirror, version pin)
+- Golden rules (二次确认铁律, CLI over TUI, sudo, Nginx binary-only, `--debug` fail-fast)
+- Fast-path execution rules to avoid long probing chains and minimize Windows PowerShell round-trips
+- First-time install & upgrade (`install.sh` / `install.ps1` / `opsvault upgrade`), plus Windows native vs WSL2 boundaries
 - Per-service lifecycle cheatsheet (MySQL / Redis / Nginx / RocketMQ / RabbitMQ / Kafka / Postgres / MinIO / Nacos / ELK / GitLab / Jenkins / Prometheus / Grafana / Node Exporter / Qdrant / Milvus / Ollama)
 - Nginx vhost + SSL workflows
-- Ansible fleet ops (`ping` / `exec` / `doctor` / `deploy` / `push` / `uninstall`)
-- Kubernetes subcommands
+- Zero-dependency native SSH/SFTP cluster ops (`opsvault cluster`: `list` / `ping` / `exec` / `doctor` / `push` / `deploy` / `uninstall` / `reload`)
+- Legacy Ansible Playbook cluster ops (`opsvault ansible`: Linux/macOS/WSL2)
+- Kubernetes subcommands, config backup/restore (`bak`), and host/engine migration (`migrate`)
 - Troubleshooting and "when NOT to use" boundaries
 
 ## Install the skill into your agent
@@ -26,25 +28,36 @@ opsvault/
 Pick one of the standard skill roots; the agent scans them at startup.
 
 ```bash
-# Codex (per-user)
+# Linux / macOS — Codex (per-user)
 git clone https://github.com/<you>/opsvault-skill.git ~/opsvault-skill
-ln -s ~/opsvault-skill/opsvault ~/.codex/skills/opsvault
+ln -s ~/opsvault-skill ~/.codex/skills/opsvault
 
-# Or cross-agent shared root
-ln -s ~/opsvault-skill/opsvault ~/.agents/skills/opsvault
+# Linux / macOS — cross-agent shared root (Antigravity / Claude Code / etc.)
+ln -s ~/opsvault-skill ~/.agents/skills/opsvault
+```
+
+```powershell
+# Windows (PowerShell) — cross-agent shared root (or ~/.codex/skills/opsvault)
+git clone https://github.com/<you>/opsvault-skill.git $HOME\opsvault-skill
+Copy-Item -Recurse $HOME\opsvault-skill $HOME\.agents\skills\opsvault
+# Or symlink (requires Developer Mode or Administrator PowerShell):
+# New-Item -ItemType SymbolicLink -Path $HOME\.agents\skills\opsvault -Target $HOME\opsvault-skill
 ```
 
 Prefer a symlink so the skill tracks repo updates. A plain `cp -r` also works.
 
 ## Verify
 
-Restart your agent, then ask: **"用 opsvault 部署一个 mysql"** — the agent should load this skill and follow the golden rules (CLI over TUI, no `--mode docker` for nginx, confirm before `--purge`).
+Restart your agent, then try:
+
+- **"用 opsvault 部署一个 mysql"** — the agent should load this skill and follow the golden rules (CLI over TUI, no `--mode docker` for nginx, confirm before `--purge`).
+- **"用 opsvault 查看 web_servers 集群状态"** — the agent should prefer `opsvault cluster ping/doctor` (works natively on Windows/macOS/Linux without Ansible) and avoid unnecessary `--help` / `doctor` preflight loops.
 
 ## Authoring conventions
 
-- Frontmatter `name` must equal the directory name (`opsvault`).
+- Frontmatter `name` must equal the installed skill directory name (`opsvault`).
 - `description` is the trigger text the agent matches against; keep it keyword-rich and include an explicit "when NOT to use" boundary.
-- Keep the body under ~200 lines; link out to the [OpsVault README](https://github.com/chenxi2015/opsvault) for deep architecture detail instead of duplicating it here.
+- Keep `SKILL.md` focused and action-oriented; link out to the [OpsVault README](https://github.com/chenxi2015/opsvault) for deep architecture detail instead of duplicating it here.
 
 ## License
 

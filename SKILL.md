@@ -1,13 +1,13 @@
 ---
 name: opsvault
-description: Drive the OpsVault CLI to install, manage, and operate CentOS/Linux middleware and web services. Use when the user wants to install/start/stop/upgrade/uninstall MySQL, Redis, Nginx, RocketMQ, RabbitMQ, Kafka, PostgreSQL, MinIO, Nacos, ELK, GitLab, Jenkins, Prometheus, Grafana, Node Exporter, Qdrant, Milvus, or Ollama; manage Nginx vhosts and SSL certificates; batch-operate clusters via Ansible; inspect Kubernetes nodes/pods/services through opsvault; back up or restore service configs; or migrate services between hosts/engines. Do NOT use for generic docker/kubectl/ansible commands unrelated to opsvault.
+description: Drive the OpsVault CLI across Linux, macOS, and Windows (Docker Desktop + native SSH/SFTP cluster ops) to install, manage, and operate middleware and web services. Use when the user wants to install/start/stop/upgrade/uninstall MySQL, Redis, Nginx, RocketMQ, RabbitMQ, Kafka, PostgreSQL, MinIO, Nacos, ELK, GitLab, Jenkins, Prometheus, Grafana, Node Exporter, Qdrant, Milvus, or Ollama; manage Nginx vhosts and SSL certificates; batch-operate clusters via native `opsvault cluster` (or `opsvault ansible` on Linux/WSL2); inspect Kubernetes nodes/pods/services through opsvault; back up or restore service configs; or migrate services between hosts/engines. Do NOT use for generic docker/kubectl/ansible commands unrelated to opsvault.
 metadata:
   short-description: Drive the OpsVault ops CLI for middleware and cluster management
 ---
 
 # OpsVault
 
-OpsVault (`opsvault`) is a one-stop CentOS middleware and web-service ops CLI/TUI. Docker is the default deploy driver; Nginx is binary-only (source-compiled by OpsVault itself); Ansible and Kubernetes have dedicated subcommand groups.
+OpsVault (`opsvault`) is a one-stop middleware and web-service ops CLI/TUI supporting Linux servers as well as macOS and Windows (`windows/amd64` with Docker Desktop and zero-dependency `opsvault cluster` SSH/SFTP orchestration). Docker is the default deploy driver; Nginx is binary-only (source-compiled on Linux by OpsVault itself); Cluster (`rig`), Ansible, and Kubernetes have dedicated subcommand groups.
 
 ## Golden rules
 
@@ -67,8 +67,8 @@ After install, verify with `opsvault version`, then proceed to Preflight. For up
 
 ### Windows support & boundaries
 
-- **Supported natively**: CLI/TUI, config management (`init`, `reconfig`, `bak`, `upgrade`, `doctor`, `completion powershell`), and Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**. Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
-- **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. **Ansible does not run natively on Windows** — see [Ansible cluster ops](#ansible-cluster-ops) for WSL2 routing.
+- **Supported natively**: CLI/TUI, config management (`init`, `reconfig`, `bak`, `upgrade`, `doctor`, `completion powershell`), Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**, and **native SSH/SFTP cluster ops (`opsvault cluster ...`)** powered by `k0sproject/rig` (zero Python/Ansible dependency). Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
+- **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. **Ansible (`opsvault ansible ...`) does not run natively on Windows** — prefer `opsvault cluster` on Windows, or run `opsvault ansible` inside **WSL2**.
 
 ## Preflight (fresh host or broken env only)
 
@@ -150,7 +150,27 @@ opsvault nginx ssl cron enable|disable|status      # auto-renew cron
 
 Fixed paths (from config): program `/usr/local/nginx`, webroot `/data/wwwroot`, SSL `/data/ssl`, logs `/data/wwwlogs`.
 
-### Ansible cluster ops
+### Native cluster ops (`opsvault cluster` — recommended, zero-dependency)
+
+Powered by `k0sproject/rig` over native Go SSH/SFTP. **Works natively on Windows, macOS, and Linux** without Python or Ansible installed. Reuses the same `configs/ansible.yaml` (`[-e test|prod]`) inventory.
+
+Prefer `opsvault cluster` over `opsvault ansible` for routine cluster operations (`list`, `ping`, `exec`, `doctor`, `push`, `deploy`, `uninstall`, `reload`), especially on Windows or when `ansible` is not installed locally.
+
+```bash
+opsvault cluster list      [-g web_servers] [-e test]
+opsvault cluster ping      --group web_servers [--limit 10.0.0.1] [-e test]
+opsvault cluster exec      --group web_servers --cmd "uptime" [--limit ...] [--timeout 30] [--dry-run] [-y] [--allow-destructive]
+opsvault cluster exec      --group web_servers -f ./scripts/check.sh
+opsvault cluster doctor    --group web_servers
+opsvault cluster push      --group web_servers [--bin ./bin/opsvault-linux-amd64] [--config-path ./configs/default.yaml] [-f]
+opsvault cluster deploy    --service mysql --group db_servers
+opsvault cluster uninstall --service mysql --group db_servers [--purge]
+opsvault cluster reload    --service nginx --group web_servers
+```
+
+Note: `cluster deploy/uninstall/reload` execute the pushed `opsvault` binary on remote nodes — run `opsvault cluster push` first if `opsvault` is not yet on the target hosts.
+
+### Ansible cluster ops (legacy / Playbook mode)
 
 **Prerequisites (check BEFORE running or retrying):**
 
