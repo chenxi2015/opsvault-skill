@@ -1,6 +1,6 @@
 ---
 name: opsvault
-description: Drive the OpsVault CLI across Linux, macOS, and Windows (Docker Desktop + native SSH/SFTP cluster ops) to install, manage, and operate middleware and web services. Use when the user wants to install/start/stop/upgrade/uninstall MySQL, Redis, Nginx, RocketMQ, RabbitMQ, Kafka, PostgreSQL, MinIO, Nacos, ELK, GitLab, Jenkins, Prometheus, Grafana, Node Exporter, Qdrant, Milvus, or Ollama; manage Nginx vhosts and SSL certificates; batch-operate clusters via native `opsvault cluster` (or `opsvault ansible` on Linux/WSL2); inspect Kubernetes nodes/pods/services through opsvault; back up or restore service configs; or migrate services between hosts/engines. Do NOT use for generic docker/kubectl/ansible commands unrelated to opsvault.
+description: Drive the OpsVault CLI across Linux, macOS, and Windows (Docker Desktop + native SSH/SFTP cluster ops) to install, manage, and operate middleware and web services. Use when the user wants to install/start/stop/upgrade/uninstall MySQL, Redis, Nginx, RocketMQ, RabbitMQ, Kafka, PostgreSQL, MinIO, Nacos, ELK, GitLab, Jenkins, Prometheus, Grafana, Node Exporter, Qdrant, Milvus, or Ollama; manage Nginx vhosts and SSL certificates; operate multi-host clusters (ALWAYS prefer zero-dependency `opsvault cluster` by default; use `opsvault ansible` only when Ansible Playbooks are explicitly needed or on Linux/WSL2); inspect Kubernetes nodes/pods/services through opsvault; back up or restore service configs; or migrate services between hosts/engines. Do NOT use for generic docker/kubectl/ansible commands unrelated to opsvault.
 metadata:
   short-description: Drive the OpsVault ops CLI for middleware and cluster management
 ---
@@ -11,7 +11,7 @@ OpsVault (`opsvault`) is a one-stop middleware and web-service ops CLI/TUI suppo
 
 ## Golden rules
 
-1. **二次确认铁律 — always get explicit user confirmation before any sensitive action, even when the tool would let it through.** "Sensitive" includes: any `uninstall` (with or without `--purge`), any `--purge` flag, `opsvault ansible exec` classified as mutating or dangerous, `opsvault ansible uninstall`, `opsvault nginx vhost del`, `opsvault nginx ssl delete`, `opsvault k8s delete`, `opsvault migrate host/engine`, `opsvault bak restore/delete`, any service `stop`/`restart` on a production-looking group, and any command targeting `--group all` or `-e prod`. **How to confirm:** state the exact command, the blast radius (which hosts / which data), and what will be lost if it goes wrong — then wait for an explicit "yes" / "确认" / "go". Do not interpret silence, "ok", "嗯", or a thumbs-up as consent. If the user is not in the loop (CI, automation), do NOT run the sensitive action — surface it and stop.
+1. **二次确认铁律 — always get explicit user confirmation before any sensitive action, even when the tool would let it through.** "Sensitive" includes: any `uninstall` (with or without `--purge`), any `--purge` flag, `opsvault cluster exec` / `opsvault ansible exec` classified as mutating or dangerous, `opsvault cluster uninstall` / `opsvault ansible uninstall`, `opsvault nginx vhost del`, `opsvault nginx ssl delete`, `opsvault k8s delete`, `opsvault migrate host/engine`, `opsvault bak restore/delete`, any service `stop`/`restart` on a production-looking group, and any command targeting `--group all` or `-e prod`. **How to confirm:** state the exact command, the blast radius (which hosts / which data), and what will be lost if it goes wrong — then wait for an explicit "yes" / "确认" / "go". Do not interpret silence, "ok", "嗯", or a thumbs-up as consent. If the user is not in the loop (CI, automation), do NOT run the sensitive action — surface it and stop.
 2. **Prefer CLI subcommands over TUI.** `opsvault tui` is interactive and blocks the terminal; only use it when the user explicitly asks for the TUI.
 3. **Root/sudo is required on Linux** for systemd, ports 80/443, and the docker daemon. If a command fails with permission denied on Linux/macOS, retry with `sudo` and say so (on Windows, ensure Docker Desktop is running; elevate PowerShell as Administrator only if a local operation requires it).
 4. **Never hand-edit files OpsVault owns**: anything under `/data/opsvault/`, `/usr/local/nginx/`, the nginx systemd unit, or logrotate configs. Always mutate through opsvault subcommands so the driver layer stays the source of truth.
@@ -21,10 +21,11 @@ OpsVault (`opsvault`) is a one-stop middleware and web-service ops CLI/TUI suppo
 
 ## Fast-path execution (avoid long tool chains)
 
-1. **Skip unnecessary preflight.** If `opsvault` is already installed, do NOT run `opsvault --version`, `opsvault doctor`, or `--help` before every routine query — run the target command directly.
-2. **Fail fast with `--debug`.** If a command fails with a generic error (e.g. `Error: ping command failed`), re-run **once** with `--debug` to see the underlying stderr and active config path. Never loop through 10+ blind retries.
-3. **Stop on missing prerequisites.** If the failure is a missing tool (`opsvault` or `ansible` not installed), Docker Desktop not running, or an unsupported OS (e.g. `opsvault ansible` on native Windows PowerShell), **stop immediately** and give the user the exact setup/install command instead of trying workarounds.
-4. **Minimize shell round-trips (especially on Windows).** Spawning PowerShell adds several seconds per call. Avoid exploratory one-by-one commands; combine simple read-only checks into a single command when needed.
+1. **Default to `opsvault cluster` for all multi-host operations.** Unless the user explicitly asks for Ansible Playbooks, always use `opsvault cluster` (`list`, `ping`, `exec`, `doctor`, `status`, `push`, `pull`, `deploy`, `uninstall`, `reload`). It runs natively on Windows/macOS/Linux over Go SSH/SFTP with zero Python/Ansible dependencies.
+2. **Skip unnecessary preflight.** If `opsvault` is already installed, do NOT run `opsvault --version`, `opsvault doctor`, or `--help` before every routine query — run the target command directly.
+3. **Fail fast with `--debug`.** If a command fails with a generic error, re-run **once** with `--debug` to see the underlying stderr and active config path. Never loop through 10+ blind retries.
+4. **Stop on missing prerequisites.** If the failure is a missing tool (`opsvault` not installed, or `ansible` missing when the user specifically asks for `opsvault ansible`), Docker Desktop not running, or an unsupported OS (`opsvault ansible` on native Windows PowerShell), **stop immediately** and route to `opsvault cluster` or give the exact setup/install command instead of trying workarounds.
+5. **Minimize shell round-trips (especially on Windows).** Spawning PowerShell adds several seconds per call. Avoid exploratory one-by-one commands; combine simple read-only checks into a single command when needed.
 
 ## First-time install
 
@@ -365,11 +366,11 @@ opsvault <svc> upgrade --tag <new>    # stops old container, pulls new image, re
 opsvault <svc> log                    # verify clean startup
 ```
 
-Batch fleet health check:
+Batch fleet health check (preferred native SSH/SFTP):
 
 ```bash
-opsvault ansible ping   --group all -e prod
-opsvault ansible doctor --group all -e prod
+opsvault cluster ping   --group all -e prod
+opsvault cluster doctor --group all -e prod
 ```
 
 ## Troubleshooting
