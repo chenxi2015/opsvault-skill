@@ -18,7 +18,7 @@ opsvault-skill/
 - First-time install & upgrade (`install.sh` / `install.ps1` / `opsvault upgrade`), plus Windows native vs WSL2 boundaries
 - Per-service lifecycle cheatsheet (MySQL / Redis / Nginx / RocketMQ / RabbitMQ / Kafka / Postgres / MinIO / Nacos / ELK / GitLab / Jenkins / Prometheus / Grafana / Node Exporter / Qdrant / Milvus / Ollama)
 - Nginx vhost + SSL workflows
-- Zero-dependency native SSH/SFTP cluster ops (`opsvault cluster`: `list` / `ping` / `exec` / `doctor` / `push` / `deploy` / `uninstall` / `reload`)
+- Zero-dependency native SSH/SFTP cluster ops (`opsvault cluster`: `list` / `ping` / `exec` / `doctor` / `status` / `push` / `pull` / `deploy` / `uninstall` / `reload`)
 - Legacy Ansible Playbook cluster ops (`opsvault ansible`: Linux/macOS/WSL2)
 - Kubernetes subcommands, config backup/restore (`bak`), and host/engine migration (`migrate`)
 - Troubleshooting and "when NOT to use" boundaries

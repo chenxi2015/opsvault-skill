@@ -154,7 +154,7 @@ Fixed paths (from config): program `/usr/local/nginx`, webroot `/data/wwwroot`, 
 
 Powered by `k0sproject/rig` over native Go SSH/SFTP. **Works natively on Windows, macOS, and Linux** without Python or Ansible installed. Reuses the same `configs/ansible.yaml` (`[-e test|prod]`) inventory.
 
-Prefer `opsvault cluster` over `opsvault ansible` for routine cluster operations (`list`, `ping`, `exec`, `doctor`, `push`, `deploy`, `uninstall`, `reload`), especially on Windows or when `ansible` is not installed locally.
+Prefer `opsvault cluster` over `opsvault ansible` for routine cluster operations (`list`, `ping`, `exec`, `doctor`, `push`, `pull`, `status`, `deploy`, `uninstall`, `reload`), especially on Windows or when `ansible` is not installed locally.
 
 ```bash
 opsvault cluster list      [-g web_servers] [-e test]
@@ -162,13 +162,15 @@ opsvault cluster ping      --group web_servers [--limit 10.0.0.1] [-e test]
 opsvault cluster exec      --group web_servers --cmd "uptime" [--limit ...] [--timeout 30] [--dry-run] [-y] [--allow-destructive]
 opsvault cluster exec      --group web_servers -f ./scripts/check.sh
 opsvault cluster doctor    --group web_servers
+opsvault cluster status    --service mysql --group db_servers
 opsvault cluster push      --group web_servers [--bin ./bin/opsvault-linux-amd64] [--config-path ./configs/default.yaml] [-f]
+opsvault cluster pull      --group web_servers --remote /data/opsvault/logs/opsvault.log [--out ./cluster_pulls]
 opsvault cluster deploy    --service mysql --group db_servers
 opsvault cluster uninstall --service mysql --group db_servers [--purge]
 opsvault cluster reload    --service nginx --group web_servers
 ```
 
-Note: `cluster deploy/uninstall/reload` execute the pushed `opsvault` binary on remote nodes — run `opsvault cluster push` first if `opsvault` is not yet on the target hosts.
+Note: `cluster status/deploy/uninstall/reload` execute the pushed `opsvault` binary on remote nodes — run `opsvault cluster push` first if `opsvault` is not yet on the target hosts.
 
 ### Ansible cluster ops (legacy / Playbook mode)
 
