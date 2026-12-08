@@ -17,7 +17,14 @@ OpsVault (`opsvault`) is a one-stop CentOS middleware and web-service ops CLI/TU
 4. **Never hand-edit files OpsVault owns**: anything under `/data/opsvault/`, `/usr/local/nginx/`, the nginx systemd unit, or logrotate configs. Always mutate through opsvault subcommands so the driver layer stays the source of truth.
 5. **Nginx is binary-only.** Never pass `--mode docker` to `opsvault nginx`, never suggest `docker run nginx` as a substitute.
 6. **Default mode is docker.** `--mode` only accepts `docker|binary`. Only pass `--mode binary` when the user asks or the subcommand requires it (Nginx is the only binary-only service; everything else defaults to docker).
-7. **When in doubt, ask opsvault itself.** Every command and subcommand has built-in help: `opsvault <cmd> --help` and `opsvault <cmd> <subcmd> --help`. If a flag or subcommand isn't listed in this skill, run `--help` on the live binary before guessing — the CLI is the source of truth, this file is a map.
+7. **When in doubt, ask opsvault itself — but don't probe unnecessarily.** Run the known command directly first. Only run `opsvault <cmd> --help` if a flag is missing from this skill or a command returns a usage error.
+
+## Fast-path execution (avoid long tool chains)
+
+1. **Skip unnecessary preflight.** If `opsvault` is already installed, do NOT run `opsvault --version`, `opsvault doctor`, or `--help` before every routine query — run the target command directly.
+2. **Fail fast with `--debug`.** If a command fails with a generic error (e.g. `Error: ping command failed`), re-run **once** with `--debug` to see the underlying stderr and active config path. Never loop through 10+ blind retries.
+3. **Stop on missing prerequisites.** If the failure is a missing tool (`opsvault` or `ansible` not installed), Docker Desktop not running, or an unsupported OS (e.g. `opsvault ansible` on native Windows PowerShell), **stop immediately** and give the user the exact setup/install command instead of trying workarounds.
+4. **Minimize shell round-trips (especially on Windows).** Spawning PowerShell adds several seconds per call. Avoid exploratory one-by-one commands; combine simple read-only checks into a single command when needed.
 
 ## First-time install
 
@@ -61,9 +68,11 @@ After install, verify with `opsvault version`, then proceed to Preflight. For up
 ### Windows support & boundaries
 
 - **Supported natively**: CLI/TUI, config management (`init`, `reconfig`, `bak`, `upgrade`, `doctor`, `completion powershell`), and Docker-mode middleware (`mysql`, `redis`, `rabbitmq`, `kafka`, `postgres`, `minio`, etc.) backed by **Docker Desktop**. Default storage root falls back to `.\opsvault_data` unless `docker.data_root` is set in `default.yaml`.
-- **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. For multi-host `ansible` operations from Windows, run `opsvault` inside **WSL2**.
+- **Linux-only / WSL2**: `nginx` (source-compiled + systemd), `k8s`, and Linux-specific checks (`ulimit`, `sysctl`) target Linux servers. **Ansible does not run natively on Windows** — see [Ansible cluster ops](#ansible-cluster-ops) for WSL2 routing.
 
-## Preflight
+## Preflight (fresh host or broken env only)
+
+Skip this section for routine commands when `opsvault` is already installed and working. Run it only on a fresh host or when diagnosing local Docker/systemd/port/config failures:
 
 ```bash
 opsvault --version
@@ -143,7 +152,23 @@ Fixed paths (from config): program `/usr/local/nginx`, webroot `/data/wwwroot`, 
 
 ### Ansible cluster ops
 
-Requires `configs/ansible.yaml` inventory (template: `configs/ansible.example.yaml` in the opsvault repo). All commands take `[-e test|prod]` to pick the environment.
+**Prerequisites (check BEFORE running or retrying):**
+
+1. **Local `ansible` binary required.** `opsvault ansible` shells out to `ansible` / `ansible-playbook` and reads `configs/ansible.yaml` (template: `configs/ansible.example.yaml` in the opsvault repo). If `ansible` is not installed on the control host, `opsvault ansible` cannot work:
+   - **CentOS / RHEL / Rocky**: `sudo yum install -y epel-release && sudo yum install -y ansible` (or `dnf install -y ansible`)
+   - **Ubuntu / Debian / WSL2**: `sudo apt update && sudo apt install -y ansible`
+   - **macOS**: `brew install ansible`
+2. **Windows native PowerShell is NOT supported for `opsvault ansible`** (Ansible control node does not run natively on Windows).
+   - When the current shell is Windows PowerShell/CMD, do **NOT** run `opsvault ansible ...` directly in PowerShell.
+   - Instead, check WSL2 in one command: `wsl bash -lc "command -v opsvault ansible"`.
+     - If both exist in WSL2, run via `wsl bash -lc "opsvault ansible ..."`.
+     - If WSL2 or either binary is missing, **stop immediately** and tell the user to install WSL2 + `ansible` + `opsvault` inside WSL2 (or run from a Linux/macOS control node).
+
+**Fast query flow:**
+
+1. If the exact group name is uncertain (e.g. `web_server` vs `web_servers`), run `opsvault ansible list` once to confirm inventory groups.
+2. Run the target command (`ping` / `doctor` / `exec`). All commands take `[-e test|prod]` to pick the environment.
+3. If it fails with a generic error (like `Error: ping command failed`), run **once** with `--debug` to expose the real `ansible` / SSH / inventory error, then report the root cause directly.
 
 ```bash
 opsvault ansible ping    --group db_servers [-e test]
@@ -331,6 +356,7 @@ opsvault ansible doctor --group all -e prod
 - **Docker daemon unreachable** → `opsvault doctor` reports it; on CentOS the tool can auto-install docker-ce, or the user runs `systemctl start docker`; on Windows, ensure **Docker Desktop** is running.
 - **Port already in use** → `opsvault doctor` lists occupied ports; stop the conflicting service via opsvault rather than `kill -9`.
 - **Permission denied** → re-run with `sudo` on Linux/macOS, or run PowerShell as Administrator on Windows if required.
+- **Ansible command failed (`ping command failed`, etc.)** → re-run once with `--debug` to see the underlying `ansible` stderr. On Windows, never run `opsvault ansible` in native PowerShell (use WSL2). On Linux/macOS/WSL2, verify `command -v ansible` and `configs/ansible.yaml` exist.
 - **See what it's doing** → append `--debug`; audit log lives at `<log.storage_path>/opsvault.log` (default `/data/opsvault/logs/opsvault.log`).
 
 ## When NOT to use this skill
