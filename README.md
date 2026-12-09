@@ -6,9 +6,13 @@
 
 ```
 opsvault-skill/
-├── SKILL.md              # Agent instructions (frontmatter + playbook)
+├── SKILL.md                          # Core instructions (safety boundary, fast-path, cheatsheet)
+├── references/
+│   ├── install-and-windows.md        # First-time install, Windows/PowerShell tips, preflight
+│   ├── ansible-and-safety.md         # Legacy Ansible mode, full banned patterns, refusal template
+│   └── services-and-recipes.md       # Service flags, Nginx/K8s/bak/migrate details, recipes, troubleshooting
 └── agents/
-    └── openai.yaml       # UI metadata for Codex
+    └── openai.yaml                   # UI metadata for Codex
 ```
 
 `SKILL.md` covers:
