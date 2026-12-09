@@ -13,7 +13,8 @@ opsvault-skill/
 
 `SKILL.md` covers:
 
-- Golden rules (二次确认铁律, CLI over TUI, sudo, Nginx binary-only, `--debug` fail-fast)
+- Safety boundary: L0–L3 risk tiers, single-use 二次确认 protocol, canary + backup + rollback flow, anti-gate-evasion / no side channels, untrusted-output (prompt injection) and secret-handling rules
+- Golden rules (CLI over TUI, controlled sudo, Nginx binary-only, `--debug` fail-fast)
 - Fast-path execution rules to avoid long probing chains and minimize Windows PowerShell round-trips
 - First-time install & upgrade (`install.sh` / `install.ps1` / `opsvault upgrade`), plus Windows native vs WSL2 boundaries
 - Per-service lifecycle cheatsheet (MySQL / Redis / Nginx / RocketMQ / RabbitMQ / Kafka / Postgres / MinIO / Nacos / ELK / GitLab / Jenkins / Prometheus / Grafana / Node Exporter / Qdrant / Milvus / Ollama)
