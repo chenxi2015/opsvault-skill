@@ -57,7 +57,7 @@ An AI agent doing ops must stay inside a predictable, auditable envelope. Classi
    - Host & service resource usage → `opsvault cluster doctor --group <g>` (add read-only `opsvault cluster exec --group <g> --cmd "docker stats --no-stream"` if per-container breakdown is needed)
    - Specific middleware status → `opsvault cluster status -s <svc> -g <g>` (or local `opsvault <svc> status`)
    - Configured host groups & IPs → `opsvault cluster list`
-5. **Fail fast with `--debug`.** Re-run **once** with `--debug` on generic errors; never loop through blind retries.
+5. **Fail fast with `--debug`.** Re-run **once** with `--debug` on generic errors; never enable `--debug` on routine queries or loop through blind retries.
 6. **Stop on missing prerequisites** (missing `opsvault`/`ansible`, Docker Desktop stopped, `ansible` on native Windows) and route to `opsvault cluster` or give the exact setup command.
 7. **Minimize shell round-trips** (especially on Windows PowerShell); combine simple L0 read-only checks when helpful.
 
