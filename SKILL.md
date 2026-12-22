@@ -128,11 +128,14 @@ opsvault cluster exec --group db --limit <one-host> --cmd "<cmd>" --timeout 60
 
 ## Reference guides (read on demand)
 
-Read the relevant reference file only when the task actually needs it:
+Read only the reference file that matches the current task:
 
 - **[references/install-and-windows.md](references/install-and-windows.md)** — First-time install scripts (Linux/macOS/Windows), install layout, Windows/PowerShell quoting & `NativeCommandError` tips, preflight & config search order.
-- **[references/ansible-and-safety.md](references/ansible-and-safety.md)** — Legacy `opsvault ansible` (prerequisites, WSL2 routing, commands), full banned shell patterns list, L0/L2 examples, refusal template.
-- **[references/services-and-recipes.md](references/services-and-recipes.md)** — Service-specific install flags, data-plane CLIs (`mysql exec`/`redis cli`) safety rules, Nginx vhost/SSL commands, K8s/backup/migrate details, workflow recipes, troubleshooting.
+- **[references/remote-exec-safety.md](references/remote-exec-safety.md)** — Shared `cluster exec` & `ansible exec` flags, full L3 banned shell patterns list, L2 checklist, L0/L2 examples, refusal template.
+- **[references/ansible.md](references/ansible.md)** — Legacy `opsvault ansible` mode (only when Playbooks are explicitly requested): prerequisites, WSL2 routing, commands.
+- **[references/middleware-and-nginx.md](references/middleware-and-nginx.md)** — Middleware install flags, data-plane CLIs (`mysql exec`/`redis cli`/`rocketmq`) safety rules, Nginx vhost & SSL commands.
+- **[references/k8s-bak-migrate.md](references/k8s-bak-migrate.md)** — Kubernetes commands, config backup/restore (`bak`), host/engine migration (`migrate`), top-level helpers.
+- **[references/recipes-and-troubleshooting.md](references/recipes-and-troubleshooting.md)** — End-to-end workflow recipes and troubleshooting guide.
 
 ## When NOT to use this skill
 

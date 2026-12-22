@@ -55,7 +55,7 @@ After install, verify with `opsvault version`, then proceed to Preflight. For up
 Skip this section for routine commands when `opsvault` is already installed and working. Run it only on a fresh host or when diagnosing local Docker/systemd/port/config failures:
 
 ```bash
-opsvault --version
+opsvault version
 opsvault doctor
 ```
 

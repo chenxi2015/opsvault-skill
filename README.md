@@ -6,13 +6,16 @@
 
 ```
 opsvault-skill/
-├── SKILL.md                          # Core instructions (safety boundary, fast-path, cheatsheet)
+├── SKILL.md                               # Core instructions (safety boundary, fast-path, cheatsheet)
 ├── references/
-│   ├── install-and-windows.md        # First-time install, Windows/PowerShell tips, preflight
-│   ├── ansible-and-safety.md         # Legacy Ansible mode, full banned patterns, refusal template
-│   └── services-and-recipes.md       # Service flags, Nginx/K8s/bak/migrate details, recipes, troubleshooting
+│   ├── install-and-windows.md             # First-time install, Windows/PowerShell tips, preflight
+│   ├── remote-exec-safety.md              # Shared cluster/ansible exec flags, banned patterns, examples, refusal template
+│   ├── ansible.md                         # Legacy Ansible mode (prerequisites, WSL2 routing, commands)
+│   ├── middleware-and-nginx.md            # Middleware install flags, data-plane CLIs, Nginx vhost & SSL
+│   ├── k8s-bak-migrate.md                 # Kubernetes, config backup/restore, host/engine migration, helpers
+│   └── recipes-and-troubleshooting.md     # End-to-end workflow recipes and troubleshooting
 └── agents/
-    └── openai.yaml                   # UI metadata for Codex
+    └── openai.yaml                        # UI metadata for Codex
 ```
 
 `SKILL.md` covers:
@@ -34,7 +37,7 @@ Pick one of the standard skill roots; the agent scans them at startup.
 
 ```bash
 # Linux / macOS — Codex (per-user)
-git clone https://github.com/<you>/opsvault-skill.git ~/opsvault-skill
+git clone https://github.com/chenxi2015/opsvault-skill.git ~/opsvault-skill
 ln -s ~/opsvault-skill ~/.codex/skills/opsvault
 
 # Linux / macOS — cross-agent shared root (Antigravity / Claude Code / etc.)
@@ -43,7 +46,7 @@ ln -s ~/opsvault-skill ~/.agents/skills/opsvault
 
 ```powershell
 # Windows (PowerShell) — cross-agent shared root (or ~/.codex/skills/opsvault)
-git clone https://github.com/<you>/opsvault-skill.git $HOME\opsvault-skill
+git clone https://github.com/chenxi2015/opsvault-skill.git $HOME\opsvault-skill
 Copy-Item -Recurse $HOME\opsvault-skill $HOME\.agents\skills\opsvault
 # Or symlink (requires Developer Mode or Administrator PowerShell):
 # New-Item -ItemType SymbolicLink -Path $HOME\.agents\skills\opsvault -Target $HOME\opsvault-skill
